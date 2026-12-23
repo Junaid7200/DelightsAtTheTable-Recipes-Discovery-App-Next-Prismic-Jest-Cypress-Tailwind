@@ -10,7 +10,7 @@ import { getHomeData } from "../lib/GetHomeData";
 const RECIPES_PER_PAGE = 6;
 
 type SearchPageProps = {
-  searchParams: { q?: string; page?: string };
+  searchParams: Promise<{ q?: string; page?: string }>;
 };
 
 export async function generateMetadata({

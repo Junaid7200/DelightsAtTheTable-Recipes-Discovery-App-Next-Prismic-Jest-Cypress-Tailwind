@@ -9,11 +9,11 @@ import { Metadata } from "next";
 import { getHomeData } from "@/app/lib/GetHomeData";
 
 type RecipePageProps = {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 };
 
 export async function generateMetadata({ params }: RecipePageProps): Promise<Metadata> {
-  const { id } = params;
+  const { id } = await params;
   const recipe = await getRecipeById(Number(id));
 
   if (!recipe) {

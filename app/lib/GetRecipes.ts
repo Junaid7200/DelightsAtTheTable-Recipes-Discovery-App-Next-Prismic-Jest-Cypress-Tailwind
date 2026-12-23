@@ -1,43 +1,20 @@
 import "server-only";
 import type { RecipeCardProps } from "@/app/types/CardType";
 import placeholderImage from "@/public/imgNotFound.jpg";
-import stripHtml, { BASE, HOST} from "@/app/lib/utils";
+import stripHtml from "@/app/lib/utils";
+import { randomRecipes } from "@/app/lib/recipeStore";
 
 export async function getRandomRecipeCards(
   { number = 6, tags = [] as string[] } = {}
 ): Promise<RecipeCardProps[]> {
-  
   try {
-    const params = new URLSearchParams({ number: String(number) });
-    if (tags.length) params.set("tags", tags.join(","));
-  
-    // const { data } = await axios.get<{ recipes: { id: number, title: string; image: string; summary?: string }[] }>(
-    //   `${BASE}/recipes/random?${params.toString()}`,
-    //   {
-    //     headers: {
-    //       "x-rapidapi-key": process.env.RAPIDAPI_KEY!,
-    //       "x-rapidapi-host": HOST,
-    //     },
-    //   }
-    // );
-
-    const response = await fetch(`${BASE}/recipes/random?${params.toString()}`, {
-      headers: {
-        "x-rapidapi-key": process.env.RAPIDAPI_KEY!,
-        "x-rapidapi-host": HOST,
-      },
-      next: { revalidate: 172800 }, // Revalidate once per 3 hours
-    });
-
-    const data = await response.json();
-  
-    return data.recipes.map((r: any) => ({
+    return randomRecipes(number, tags).map((r) => ({
       id: r.id,
       image: r.image || placeholderImage,
       title: r.title,
       subtitle: stripHtml(r.summary ?? "").slice(0, 120) + (r.summary ? "…" : ""),
     }));
-  } catch (error) {
+  } catch {
     return [];
   }
 }

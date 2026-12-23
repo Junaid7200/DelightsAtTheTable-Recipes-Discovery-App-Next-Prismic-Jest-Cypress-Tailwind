@@ -1,12 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "img.spoonacular.com" },
-      { protocol: "https", hostname: "spoonacular.com" },
-    ],
-  },
-};
+// Recipe images are local placeholder SVGs in public/recipes, so no remote image hosts are needed.
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
