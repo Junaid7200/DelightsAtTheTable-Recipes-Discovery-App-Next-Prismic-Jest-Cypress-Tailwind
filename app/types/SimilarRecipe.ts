@@ -3,4 +3,5 @@ export type SimilarRecipe = {
   title: string;
   imageType: string;
   readyInMinutes: number;
+  image?: string;
 };

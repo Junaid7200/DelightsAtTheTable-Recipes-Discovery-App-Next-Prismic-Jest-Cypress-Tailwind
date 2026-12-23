@@ -1,49 +1,39 @@
 import { searchRecipes } from '../app/lib/SearchRecipesPaginated';
-import axios from 'axios';
-
-jest.mock('axios');
-const mockedAxios = axios as jest.Mocked<typeof axios>;
-
-jest.mock('../app/lib/utils', () => ({
-  __esModule: true,
-  default: jest.fn((str) => str),
-}));
 
 describe('searchRecipes', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+  it('finds recipes by title and pages through them six at a time', async () => {
+    const page1 = await searchRecipes('pasta', 1);
+    const page2 = await searchRecipes('pasta', 2);
+
+    expect(page1.totalResults).toBeGreaterThan(6);
+    expect(page1.results).toHaveLength(6);
+    expect(page2.results.length).toBeGreaterThan(0);
+    expect(page1.results[0].title.toLowerCase()).toContain('pasta');
+    expect(page1.results[0].id).not.toBe(page2.results[0].id);
   });
 
-  it('should fetch search results and format them correctly', async () => {
-    
-    const mockApiData = {
-      results: [
-        { id: 201, title: 'Pizza', image: 'pizza.jpg', summary: 'A pizza summary' },
-      ],
-      totalResults: 1,
-    };
-    mockedAxios.get.mockResolvedValue({ data: mockApiData });
+  it('strips HTML from the subtitle', async () => {
+    const { results } = await searchRecipes('salad', 1);
 
-    const result = await searchRecipes('pizza', 1);
-
-    expect(result.results).toHaveLength(1);
-    expect(result.totalResults).toBe(1);
-    expect(result.results[0].title).toBe('Pizza');
-    expect(result.results[0].subtitle).toBe('A pizza summary');
+    expect(results.length).toBeGreaterThan(0);
+    expect(results[0].subtitle).not.toMatch(/<[^>]+>/);
   });
 
-  it('should return an empty state if the query is empty', async () => {
+  it('treats a generic query like "Food" as "show everything"', async () => {
+    const { totalResults } = await searchRecipes('Food', 1);
+
+    expect(totalResults).toBe(150);
+  });
+
+  it('returns an empty state if the query is empty', async () => {
     const result = await searchRecipes('');
 
     expect(result.results).toEqual([]);
     expect(result.totalResults).toBe(0);
-    expect(mockedAxios.get).not.toHaveBeenCalled();
   });
 
-  it('should return an empty state if the API call fails', async () => {
-    mockedAxios.get.mockRejectedValue(new Error('API Error'));
-
-    const result = await searchRecipes('error-query', 1);
+  it('returns an empty state when nothing matches', async () => {
+    const result = await searchRecipes('zzzz-no-such-dish', 1);
 
     expect(result.results).toEqual([]);
     expect(result.totalResults).toBe(0);

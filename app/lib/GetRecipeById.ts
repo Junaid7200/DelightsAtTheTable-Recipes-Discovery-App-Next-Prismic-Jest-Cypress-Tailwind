@@ -1,25 +1,12 @@
 import "server-only";
 import type { RecipeDetail } from "@/app/types/RecipeDetail";
-import { BASE, HOST } from "@/app/lib/utils";
-
+import { findRecipeById } from "@/app/lib/recipeStore";
 
 export async function getRecipeById(id: number): Promise<RecipeDetail | null> {
+  if (!Number.isFinite(id)) return null;
   try {
-    const response = await fetch(
-      `${BASE}/recipes/${id}/information`,
-      {
-        headers: {
-          "x-rapidapi-key": process.env.RAPIDAPI_KEY!,
-          "x-rapidapi-host": HOST,
-        },
-        next: { revalidate: 172800 }, // Cache results for one hour
-      }
-    );
-    
-    const data: RecipeDetail = await response.json();
-    
-    return data;
-  } catch (error) {
+    return findRecipeById(id);
+  } catch {
     return null;
   }
 }

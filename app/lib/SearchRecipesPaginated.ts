@@ -1,4 +1,5 @@
-import stripHtml, {BASE, HOST} from "@/app/lib/utils";
+import stripHtml from "@/app/lib/utils";
+import { searchLocalRecipes } from "@/app/lib/recipeStore";
 
 const RECIPES_PER_PAGE = 6;
 
@@ -7,29 +8,13 @@ export async function searchRecipes(query: string, page: number = 1) {
     return { results: [], totalResults: 0 };
   }
 
-  const offset = (page - 1) * RECIPES_PER_PAGE;
+  const safePage = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+  const offset = (safePage - 1) * RECIPES_PER_PAGE;
 
   try {
-    const response = await fetch(
-      `${BASE}/recipes/complexSearch?${new URLSearchParams({
-        query,
-        number: String(RECIPES_PER_PAGE),
-        offset: String(offset),
-        addRecipeInformation: 'true',
-        fillIngredients: 'true',
-      })}`,
-      {
-        headers: {
-          "x-rapidapi-key": process.env.RAPIDAPI_KEY!,
-          "x-rapidapi-host": HOST,
-        },
-        next: { revalidate: 172800 }
-      }
-    );
+    const data = searchLocalRecipes(query, offset, RECIPES_PER_PAGE);
 
-    const data = await response.json();
-
-    const cards = data.results.map((recipe: any) => ({
+    const cards = data.results.map((recipe) => ({
       id: recipe.id,
       image: recipe.image,
       title: recipe.title,
@@ -40,7 +25,7 @@ export async function searchRecipes(query: string, page: number = 1) {
       results: cards,
       totalResults: data.totalResults,
     };
-  } catch (error) {
+  } catch {
     return { results: [], totalResults: 0 };
   }
 }

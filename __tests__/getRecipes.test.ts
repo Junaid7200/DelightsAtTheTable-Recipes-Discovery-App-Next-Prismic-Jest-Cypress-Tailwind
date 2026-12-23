@@ -1,62 +1,29 @@
 import { getRandomRecipeCards } from '../app/lib/GetRecipes';
 
-// Mock fetch globally
-global.fetch = jest.fn();
-
-jest.mock('../app/lib/utils', () => ({
-  __esModule: true, 
-  default: jest.fn((str) => str),
-}));
-
 describe('getRandomRecipeCards', () => {
-  
-  beforeEach(() => {
-    jest.clearAllMocks();
+  it('returns the requested number of cards from the local data', async () => {
+    const cards = await getRandomRecipeCards({ number: 6 });
+
+    expect(cards).toHaveLength(6);
+    for (const card of cards) {
+      expect(typeof card.id).toBe('number');
+      expect(card.title.length).toBeGreaterThan(0);
+      expect(card.image).toMatch(/^\/recipes\/\d+\.svg$/);
+    }
   });
 
-  it('should fetch recipes and format them correctly, creating a subtitle from summary', async () => {
-    const mockApiData = {
-      recipes: [
-        { id: 101, title: 'Test Recipe 1', image: 'image1.jpg', summary: 'This is a test summary' },
-      ]
-    };
+  it('builds a short plain-text subtitle from the summary', async () => {
+    const [card] = await getRandomRecipeCards({ number: 1 });
 
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockApiData,
-    });
-
-    const recipes = await getRandomRecipeCards();
-
-    expect(recipes).toHaveLength(1);
-    expect(recipes[0].id).toBe(101);
-    expect(recipes[0].title).toBe('Test Recipe 1');
-    expect(recipes[0].subtitle).toBe('This is a test summary…');
+    expect(card.subtitle).not.toMatch(/<[^>]+>/);
+    expect(card.subtitle.endsWith('…')).toBe(true);
+    expect(card.subtitle.length).toBeLessThanOrEqual(121);
   });
 
-  it('should handle recipes that have no summary', async () => {
-    const mockApiData = {
-      recipes: [
-        { id: 102, title: 'Test Recipe 2', image: 'image2.png' }, // No summary field
-      ]
-    };
+  it('filters by tag', async () => {
+    const cards = await getRandomRecipeCards({ number: 50, tags: ['soup'] });
 
-    (global.fetch as jest.Mock).mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockApiData,
-    });
-
-    const recipes = await getRandomRecipeCards();
-
-    expect(recipes).toHaveLength(1);
-    expect(recipes[0].subtitle).toBe('');
-  });
-
-  it('should return an empty array if the API call fails', async () => {
-    (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('API Error'));
-
-    const recipes = await getRandomRecipeCards();
-
-    expect(recipes).toEqual([]);
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.every((c) => /soup|chowder/i.test(c.title))).toBe(true);
   });
 });
